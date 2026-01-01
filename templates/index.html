@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<h1>筋トレ管理アプリ</h1>
+
+<div style="text-align:right;">
+    <a href="/logout">ログアウト</a>
+</div>
+
+<h2>📅 {{ selected_date }}</h2>
+<a href="/calendar">📅 カレンダーを見る</a>
+
+<form method="get" action="/date">
+    <input type="date" id="date-input">
+    <button type="button" onclick="goDate()">表示</button>
+</form>
+
+<script>
+function goDate() {
+    const d = document.getElementById("date-input").value;
+    if (d) {
+        window.location.href = "/date/" + d;
+    }
+}
+</script>
+
+
+<h2>種目追加</h2>
+<form action="/exercise/add" method="post">
+    <input name="name" placeholder="種目名">
+    <input name="body_part" placeholder="部位">
+    <input name="memo" placeholder="メモ">
+    <button>追加</button>
+</form>
+
+<h2>記録追加</h2>
+<form action="/record/add" method="post">
+    <select name="exercise_id">
+    {% for e in exercises %}
+        <option value="{{ e.id }}">{{ e.name }}</option>
+    {% endfor %}
+</select>
+    <input name="weight" value="1" placeholder="重量">
+    <input name="reps" placeholder="回数">
+    <input name="sets" placeholder="セット">
+    <button>追加</button>
+</form>
+
+<h2>記録一覧</h2>
+<ul>
+{% for r in records %}
+    <li>{{ r.date }} - {{ r.exercise.name }}-{{r.exercise.memo}} {{ r.weight }}kg × {{ r.reps }} × {{ r.sets }}｜ 推定1RM：{{ r.rm }}kg
+        <form action="/record/delete" method="post" style="display:inline;">
+            <input type="hidden" name="record_id" value="{{ r.id }}">
+            <button type="submit">削除</button>
+        </form>
+        </li>
+{% else %}
+    <li>この日の記録はありません</li>
+{% endfor %}
+</ul>
+
+<h2>🏆 種目別ランキング</h2>
+
+<table border="1">
+<tr>
+    <th>種目</th>
+    <th>最高重量 (kg)</th>
+    <th>最大1RM (kg)</th>
+</tr>
+
+{% for r in rankings %}
+<tr>
+    <td>{{ r.name }}</td>
+    <td>{{ r.max_weight }}</td>
+    <td>{{ r.max_1rm | round(1) }}</td>
+</tr>
+{% endfor %}
+</table>
+
+
+<h2>重量推移</h2>
+
+<select id="graph-exercise">
+    {% for e in exercises %}
+    <option value="{{ e.id }}">{{ e.name }}</option>
+    {% endfor %}
+</select>
+
+<canvas id="weightChart" width="400" height="200"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('weightChart').getContext('2d');
+let chart;
+
+document.getElementById("graph-exercise").addEventListener("change", loadGraph);
+
+function loadGraph() {
+    const exerciseId = document.getElementById("graph-exercise").value;
+
+    fetch(`/record/graph/${exerciseId}`)
+        .then(res => res.json())
+        .then(data => {
+            const labels = data.map(d => d.date);
+            const weights = data.map(d => d.weight);
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '重量 (kg)',
+                        data: weights,
+                        fill: false,
+                        tension: 0.1
+                    }]
+                }
+            });
+        });
+}
+
+// 初期表示
+loadGraph();
+</script>
+
+
+</body>
+</html>

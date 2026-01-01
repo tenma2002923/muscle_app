@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h1>📅 {{ year }}年 {{ month }}月</h1>
+
+<table border="1">
+<tr>
+    <th>月</th><th>火</th><th>水</th><th>木</th>
+    <th>金</th><th>土</th><th>日</th>
+</tr>
+
+{% for week in calendar %}
+<tr>
+{% for day in week %}
+    {% if day == 0 %}
+        <td></td>
+    {% elif day in training_days %}
+        <td style="background:#a3e635;">
+            <a href="/date/{{ year }}-{{ '%02d' % month }}-{{ '%02d' % day }}">
+                {{ day }}
+            </a>
+        </td>
+    {% else %}
+        <td>{{ day }}</td>
+    {% endif %}
+{% endfor %}
+</tr>
+{% endfor %}
+</table>
+
+<br>
+<a href="/">← 今日へ戻る</a>
+
+</body>
+</html>
